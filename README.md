@@ -2,6 +2,10 @@
 
 This repository preserves the original Camera Enhancements mod sources and release files for No Man's Sky.
 
+## Maintenance
+
+Development is now aided by AI. Because my time is limited, the mod won't be updated for every No Man's Sky release.
+
 ## Variants
 
 - **Minotaur + Nautilon** — camera adjustments for the Minotaur and Nautilon.
