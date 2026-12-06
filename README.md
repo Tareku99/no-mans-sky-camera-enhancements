@@ -16,8 +16,7 @@ The Lua scripts currently declare `NMS_VERSION = "4.15"`. They are preserved as 
 ## Files
 
 - The Lua scripts are the editable AMUMSS sources.
-- The `.pak` files are the built mods.
-- The `.7z` files are the original packaged downloads.
+- The [legacy 4.15 release](https://github.com/Tareku99/no-mans-sky-camera-suite/releases/tag/legacy-4.15) contains both original `.pak` builds, `.7z` downloads, and Lua scripts.
 - `Mod_Pictures/` contains the original mod images.
 
 ## Building
