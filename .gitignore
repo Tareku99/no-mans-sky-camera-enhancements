@@ -1,0 +1,7 @@
+# Local AMUMSS toolchain, cached game data, and generated output
+/AMUMSS/
+
+# Operating system metadata
+.DS_Store
+Thumbs.db
+Desktop.ini
