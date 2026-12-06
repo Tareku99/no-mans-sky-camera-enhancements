@@ -1,5 +1,7 @@
 # Local AMUMSS toolchain, cached game data, and generated output
 /AMUMSS/
+/*.pak
+/*.7z
 
 # Operating system metadata
 .DS_Store
