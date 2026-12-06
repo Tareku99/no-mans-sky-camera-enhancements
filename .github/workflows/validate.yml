@@ -1,0 +1,25 @@
+name: Validate
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install Lua
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes lua5.4
+      - name: Check tracked Lua source syntax
+        run: |
+          git ls-files -z -- '*.lua' | xargs -0 --no-run-if-empty -n 1 luac5.4 -p
+          test -n "$(git ls-files -- '*.lua')"
