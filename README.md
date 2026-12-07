@@ -29,11 +29,37 @@ py -3.13 -m venv .local/venv
 
 The command reads the installed game, checks the original camera file's hash, verifies that the compiler preserves its data, and checks each rebuilt field. It writes both ZIPs and `SHA256SUMS.txt` to `dist/`. Game files and build tools stay local.
 
-## Publish
+## Release flow
 
-1. Build from the release commit and smoke test each variant separately.
-2. Create a draft GitHub release with a stable `vX.Y.Z` tag and attach both ZIPs and `SHA256SUMS.txt`.
-3. Publish the release. GitHub Actions verifies the asset checksums and layout, then uploads both ZIPs to the existing Nexus mod files. GitHub prereleases and legacy tags are excluded. A manual run verifies the assets by default. Enable **Upload a stable GitHub release to Nexus** to publish an existing stable release. After a partial upload, rerun only the failed jobs.
+| Action | Result |
+| --- | --- |
+| Open or update a pull request | GitHub checks the Lua source. |
+| Run the release command with a pushed feature branch | Builds that exact commit and publishes a GitHub prerelease with a commit-specific beta tag. |
+| Run the release command with main | Builds that exact commit and creates a stable draft release. |
+| Publish the stable draft | GitHub verifies both ZIPs and publishes them to Nexus with Vortex downloads enabled. |
+
+Run these commands on Windows with the supported game installed, the Python environment from the build section, and an authenticated GitHub CLI. The release script fetches the selected branch and builds its committed source in a temporary folder. The packages stay under `.local/release-builds/` for testing or reuse.
+
+```powershell
+# List the branches you can build.
+git fetch origin
+git branch -r
+
+# Build and publish a beta from a pushed feature branch.
+./scripts/New-ModRelease.ps1 -Version 5.0.1 -Branch my-feature `
+  -Game "D:\path\to\No Man's Sky" -Extractor .local/hgpaktool.exe `
+  -Compiler .local/MBINCompiler.exe -Python .local/venv/Scripts/python.exe
+
+# Build from main and create the stable draft.
+./scripts/New-ModRelease.ps1 -Version 5.0.1 -Branch main `
+  -Game "D:\path\to\No Man's Sky" -Extractor .local/hgpaktool.exe `
+  -Compiler .local/MBINCompiler.exe -Python .local/venv/Scripts/python.exe
+```
+
+Add `-BuildOnly` to stop after building and checking the packages. Smoke test each variant separately and update the draft release notes before publishing the stable draft. Existing releases are preserved.
+
+The **Publish to Nexus Mods** manual workflow verifies a published release by default. Run it from `main` and enable **Upload a stable GitHub release to Nexus** to upload an existing stable release. Use the variant selector to retry only a missing upload. The stable tag must point to a commit on `main`. Published prereleases are for GitHub downloads.
+
 
 Configure these once in **Settings → Secrets and variables → Actions**:
 
