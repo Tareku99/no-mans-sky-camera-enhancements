@@ -61,7 +61,7 @@ try {
     # Never silently replace a release or reuse an unrelated tag.
     $remoteTags = Invoke-Checked git @('ls-remote', 'origin', "refs/tags/$tag", "refs/tags/$tag^{}")
     if ($remoteTags) {
-        $tagCommit = (($remoteTags | Select-Object -Last 1) -split '`t')[0]
+        $tagCommit = (($remoteTags | Select-Object -Last 1) -split '\t')[0]
         if ($tagCommit -ne $commit) { throw "Tag $tag points to a different commit." }
     }
     $existing = & gh release list --repo $repo.nameWithOwner --limit 100 --json tagName --jq '.[].tagName'
