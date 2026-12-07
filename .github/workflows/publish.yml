@@ -9,6 +9,10 @@ on:
         description: Published GitHub release tag to verify
         required: true
         type: string
+      publish_to_nexus:
+        description: Upload a stable GitHub release to Nexus
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -29,18 +33,19 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+          PUBLISH_TO_NEXUS: ${{ github.event_name == 'release' || inputs.publish_to_nexus }}
         run: |
           set -euo pipefail
           pattern='^v([0-9]+\.[0-9]+\.[0-9]+)(-[0-9A-Za-z.-]+)?$'
           [[ "$RELEASE_TAG" =~ $pattern ]]
           version="${BASH_REMATCH[1]}"
-          if [[ "$GITHUB_EVENT_NAME" == release && "$RELEASE_TAG" != "v$version" ]]; then
+          if [[ "$PUBLISH_TO_NEXUS" == true ]] && { [[ "$RELEASE_TAG" != "v$version" ]] || [[ "$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isPrerelease,isDraft --jq '.isPrerelease or .isDraft')" != false ]]; }; then
             echo 'Nexus publishing requires a stable vX.Y.Z tag.' >&2
             exit 1
           fi
           gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
-            --pattern nms-camera-suite-vehicles.zip \
-            --pattern nms-camera-suite-third-person.zip \
+            --pattern nms-camera-enhancements-vehicles.zip \
+            --pattern nms-camera-enhancements-third-person.zip \
             --pattern SHA256SUMS.txt
           python3 - <<'PY'
           import hashlib
@@ -48,16 +53,16 @@ jobs:
           import zipfile
 
           variants = ("vehicles", "third-person")
-          names = {f"nms-camera-suite-{variant}.zip" for variant in variants}
+          names = {f"nms-camera-enhancements-{variant}.zip" for variant in variants}
           lines = Path("SHA256SUMS.txt").read_text(encoding="ascii").splitlines()
           hashes = dict(line.split("  ", 1)[::-1] for line in lines)
           if len(lines) != len(names) or hashes.keys() != names:
               raise SystemExit("Checksum file must list both expected ZIPs exactly once")
           for variant in variants:
-              name = f"nms-camera-suite-{variant}.zip"
+              name = f"nms-camera-enhancements-{variant}.zip"
               if hashlib.sha256(Path(name).read_bytes()).hexdigest() != hashes[name]:
                   raise SystemExit(f"SHA-256 mismatch: {name}")
-              member = f"NMSCameraSuite-{variant}/GCCAMERAGLOBALS.GLOBAL.MBIN"
+              member = f"NMSCameraEnhancements-{variant}/GCCAMERAGLOBALS.GLOBAL.MBIN"
               with zipfile.ZipFile(name) as package:
                   if package.namelist() != [member] or package.testzip() is not None:
                       raise SystemExit(f"Unexpected archive content: {name}")
@@ -65,7 +70,7 @@ jobs:
           printf 'version=%s\ntag=%s\n' "$version" "$RELEASE_TAG" >> "$GITHUB_OUTPUT"
 
   configuration:
-    if: github.event_name == 'release'
+    if: github.event_name == 'release' || inputs.publish_to_nexus
     needs: verify
     runs-on: ubuntu-24.04
     steps:
@@ -88,11 +93,11 @@ jobs:
       matrix:
         include:
           - variant: vehicles
-            display_name: Camera Suite - Minotaur and Nautilon
+            display_name: Camera Enhancements - Minotaur and Nautilon
             file_id_variable: NEXUS_VEHICLES_FILE_ID
             primary: false
           - variant: third-person
-            display_name: Camera Suite - Minotaur, Nautilon and Third Person
+            display_name: Camera Enhancements - Minotaur, Nautilon and Third Person
             file_id_variable: NEXUS_THIRD_PERSON_FILE_ID
             primary: true
     steps:
@@ -100,7 +105,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ needs.verify.outputs.tag }}
-          ASSET: nms-camera-suite-${{ matrix.variant }}.zip
+          ASSET: nms-camera-enhancements-${{ matrix.variant }}.zip
         run: |
           gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern "$ASSET"
           gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern SHA256SUMS.txt
@@ -110,7 +115,7 @@ jobs:
         with:
           api_key: ${{ secrets.NEXUSMODS_API_KEY }}
           file_id: ${{ vars[matrix.file_id_variable] }}
-          filename: nms-camera-suite-${{ matrix.variant }}.zip
+          filename: nms-camera-enhancements-${{ matrix.variant }}.zip
           version: ${{ needs.verify.outputs.version }}
           display_name: ${{ matrix.display_name }}
           category: main

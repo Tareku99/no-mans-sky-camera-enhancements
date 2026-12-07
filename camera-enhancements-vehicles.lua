@@ -1,6 +1,6 @@
 NMS_MOD_DEFINITION_CONTAINER = 
 {
-["MOD_FILENAME"] 			= "Camera Enhancements (Minotaur+Naultion).pak", 
+["MOD_FILENAME"] 			= "NMSCameraEnhancements-vehicles.pak",
 ["MOD_AUTHOR"]				= "Tareku",
 ["NMS_VERSION"]				= "7.16",
 ["MOD_DESCRIPTION"]			= "Minotaur and Nautilon camera adjustments",

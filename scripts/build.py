@@ -1,4 +1,4 @@
-"""Build both Camera Suite variants from the supported Steam installation."""
+"""Build both Camera Enhancements variants from the supported Steam installation."""
 import argparse
 import hashlib
 import math
@@ -15,8 +15,8 @@ CAMERA = "GCCAMERAGLOBALS.GLOBAL"
 GAME_VERSION = "7.16"
 CAMERA_SHA256 = "6d0b94b2d4e368af1e419b48b1ee7e70988defbe65e73b9fafa84c89bbe17c46"
 VARIANTS = {
-    "vehicles": ROOT / "Camera Enhancements (Minotaur+Naultion).lua",
-    "third-person": ROOT / "Camera Enhancements (Minotaur+Naultion+ThirdView).lua",
+    "vehicles": ROOT / "camera-enhancements-vehicles.lua",
+    "third-person": ROOT / "camera-enhancements-third-person.lua",
 }
 
 
@@ -78,7 +78,7 @@ def build(game, extractor, compiler, output):
     if not vehicles.items() < combined.items():
         raise ValueError("The third-person variant must include the vehicle settings")
 
-    with tempfile.TemporaryDirectory(prefix="camera-suite-") as temporary:
+    with tempfile.TemporaryDirectory(prefix="camera-enhancements-") as temporary:
         work = Path(temporary)
         vanilla = work / "vanilla"
         run(extractor, "-U", "--upper", "-f", f"*{CAMERA}.MBIN", "-O", vanilla, banks)
@@ -121,8 +121,8 @@ def build(game, extractor, compiler, output):
             if ET.tostring(result.getroot()) != ET.tostring(vanilla_tree.getroot()):
                 raise ValueError(f"{variant}: compilation changed fields outside the selected edits")
 
-            archive = work / f"nms-camera-suite-{variant}.zip"
-            member = f"NMSCameraSuite-{variant}/{mod_binary.name}"
+            archive = work / f"nms-camera-enhancements-{variant}.zip"
+            member = f"NMSCameraEnhancements-{variant}/{mod_binary.name}"
             with zipfile.ZipFile(archive, "w") as package:
                 package.writestr(zipfile.ZipInfo(member), mod_binary.read_bytes(), zipfile.ZIP_DEFLATED)
             with zipfile.ZipFile(archive) as package:
