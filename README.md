@@ -35,8 +35,7 @@ The command reads the installed game, checks the original camera file's hash, ve
 | --- | --- |
 | Open or update a pull request | GitHub checks the Lua source. |
 | Run the release command with a pushed feature branch | Builds that exact commit and publishes a GitHub prerelease with a commit-specific beta tag. |
-| Run the release command with main | Builds that exact commit and creates a stable draft release. |
-| Publish the stable draft | GitHub verifies both ZIPs and publishes them to Nexus with Vortex downloads enabled. |
+| Run the release command with main | Builds that exact commit, publishes a stable GitHub release, and triggers automatic Nexus uploads after GitHub verifies both ZIPs. |
 
 Run these commands on Windows with the supported game installed, the Python environment from the build section, and an authenticated GitHub CLI. The release script fetches the selected branch and builds its committed source in a temporary folder. The packages stay under `.local/release-builds/` for testing or reuse.
 
@@ -50,13 +49,13 @@ git branch -r
   -Game "D:\path\to\No Man's Sky" -Extractor .local/hgpaktool.exe `
   -Compiler .local/MBINCompiler.exe -Python .local/venv/Scripts/python.exe
 
-# Build from main and create the stable draft.
+# Build from main and publish the stable release.
 ./scripts/New-ModRelease.ps1 -Version 5.0.1 -Branch main `
   -Game "D:\path\to\No Man's Sky" -Extractor .local/hgpaktool.exe `
   -Compiler .local/MBINCompiler.exe -Python .local/venv/Scripts/python.exe
 ```
 
-Add `-BuildOnly` to stop after building and checking the packages. Smoke test each variant separately and update the draft release notes before publishing the stable draft. Existing releases are preserved.
+Add `-BuildOnly` to build and check the packages without creating a release. Use that mode to smoke test each variant before invoking the stable release command. A push or merge to main runs CI. The local release command starts the full release build because it needs the installed game data.
 
 The **Publish to Nexus Mods** manual workflow verifies a published release by default. Run it from `main` and enable **Upload a stable GitHub release to Nexus** to upload an existing stable release. Use the variant selector to retry only a missing upload. The stable tag must point to a commit on `main`. Published prereleases are for GitHub downloads.
 
