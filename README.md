@@ -57,7 +57,7 @@ git branch -r
 
 Add `-BuildOnly` to build and check the packages without creating a release. Use that mode to smoke test each variant before invoking the stable release command. A push or merge to main runs CI. The local release command starts the full release build because it needs the installed game data.
 
-The **Publish to Nexus Mods** manual workflow verifies a published release by default. Run it from `main` and enable **Upload a stable GitHub release to Nexus** to upload an existing stable release. Use the variant selector to retry only a missing upload. The stable tag must point to a commit on `main`. Published prereleases are for GitHub downloads.
+The stable tag must point to a commit on `main`. Prereleases stay on GitHub. If a Nexus upload fails temporarily, use **Re-run failed jobs** on the automatic GitHub Actions run.
 
 
 Configure these once in **Settings → Secrets and variables → Actions**:

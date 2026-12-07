@@ -3,62 +3,38 @@ name: Publish to Nexus Mods
 on:
   release:
     types: [published]
-  workflow_dispatch:
-    inputs:
-      tag:
-        description: Published GitHub release tag to verify
-        required: true
-        type: string
-      publish_to_nexus:
-        description: Upload a stable GitHub release to Nexus
-        type: boolean
-        default: false
-      upload_variant:
-        description: Which Nexus file to upload
-        type: choice
-        options: [both, vehicles, third-person]
-        default: both
 
 permissions:
   contents: read
 
 concurrency:
-  group: nexus-release-${{ github.event.release.tag_name || inputs.tag }}
+  group: nexus-release-${{ github.event.release.tag_name }}
 
 jobs:
   verify:
-    if: github.event_name == 'workflow_dispatch' || (!github.event.release.prerelease && startsWith(github.event.release.tag_name, 'v'))
+    if: '!github.event.release.prerelease && startsWith(github.event.release.tag_name, ''v'')'
     runs-on: ubuntu-24.04
     outputs:
       version: ${{ steps.assets.outputs.version }}
-      tag: ${{ steps.assets.outputs.tag }}
     steps:
       - name: Verify release assets
         id: assets
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
-          PUBLISH_TO_NEXUS: ${{ github.event_name == 'release' || inputs.publish_to_nexus }}
         run: |
           set -euo pipefail
-          pattern='^v([0-9]+\.[0-9]+\.[0-9]+)(-[0-9A-Za-z.-]+)?$'
-          [[ "$RELEASE_TAG" =~ $pattern ]]
-          version="${BASH_REMATCH[1]}"
-          if [[ "$PUBLISH_TO_NEXUS" == true ]] && { [[ "$RELEASE_TAG" != "v$version" ]] || [[ "$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isPrerelease,isDraft --jq '.isPrerelease or .isDraft')" != false ]]; }; then
+          pattern='^v([0-9]+\.[0-9]+\.[0-9]+)$'
+          if [[ ! "$RELEASE_TAG" =~ $pattern ]]; then
             echo 'Nexus publishing requires a stable vX.Y.Z tag.' >&2
             exit 1
           fi
-          if [[ "$PUBLISH_TO_NEXUS" == true ]]; then
-            if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && "$GITHUB_REF" != "refs/heads/$DEFAULT_BRANCH" ]]; then
-              echo 'Run manual Nexus uploads from the default branch.' >&2
-              exit 1
-            fi
-            status="$(gh api "repos/$GITHUB_REPOSITORY/compare/$RELEASE_TAG...${DEFAULT_BRANCH//\//%2F}" --jq '.status')"
-            if [[ "$status" != ahead && "$status" != identical ]]; then
-              echo 'The stable release tag must point to a commit on the default branch.' >&2
-              exit 1
-            fi
+          version="${BASH_REMATCH[1]}"
+          status="$(gh api "repos/$GITHUB_REPOSITORY/compare/$RELEASE_TAG...${DEFAULT_BRANCH//\//%2F}" --jq '.status')"
+          if [[ "$status" != ahead && "$status" != identical ]]; then
+            echo 'The stable release tag must point to a commit on the default branch.' >&2
+            exit 1
           fi
           gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
             --pattern nms-camera-enhancements-vehicles.zip \
@@ -84,10 +60,9 @@ jobs:
                   if package.namelist() != [member] or package.testzip() is not None:
                       raise SystemExit(f"Unexpected archive content: {name}")
           PY
-          printf 'version=%s\ntag=%s\n' "$version" "$RELEASE_TAG" >> "$GITHUB_OUTPUT"
+          printf 'version=%s\n' "$version" >> "$GITHUB_OUTPUT"
 
   configuration:
-    if: github.event_name == 'release' || inputs.publish_to_nexus
     needs: verify
     runs-on: ubuntu-24.04
     steps:
@@ -119,17 +94,15 @@ jobs:
             primary: true
     steps:
       - name: Download verified release ZIP
-        if: github.event_name == 'release' || inputs.upload_variant == 'both' || inputs.upload_variant == matrix.variant
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ needs.verify.outputs.tag }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
           ASSET: nms-camera-enhancements-${{ matrix.variant }}.zip
         run: |
           gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern "$ASSET"
           gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern SHA256SUMS.txt
           awk -v asset="$ASSET" '$2 == asset { print }' SHA256SUMS.txt | sha256sum --check --strict
       - name: Upload to existing Nexus file
-        if: github.event_name == 'release' || inputs.upload_variant == 'both' || inputs.upload_variant == matrix.variant
         uses: Nexus-Mods/upload-action@98532f7670c27cbecc78fae03fa3e278147827e2 # v1.0.0-beta.11
         with:
           api_key: ${{ secrets.NEXUSMODS_API_KEY }}
