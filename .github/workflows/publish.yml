@@ -7,110 +7,26 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: nexus-release-${{ github.event.release.tag_name }}
-
 jobs:
-  verify:
-    if: '!github.event.release.prerelease && startsWith(github.event.release.tag_name, ''v'')'
-    runs-on: ubuntu-24.04
-    outputs:
-      version: ${{ steps.assets.outputs.version }}
-    steps:
-      - name: Verify release assets
-        id: assets
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
-          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
-        run: |
-          set -euo pipefail
-          pattern='^v([0-9]+\.[0-9]+\.[0-9]+)$'
-          if [[ ! "$RELEASE_TAG" =~ $pattern ]]; then
-            echo 'Nexus publishing requires a stable vX.Y.Z tag.' >&2
-            exit 1
-          fi
-          version="${BASH_REMATCH[1]}"
-          status="$(gh api "repos/$GITHUB_REPOSITORY/compare/$RELEASE_TAG...${DEFAULT_BRANCH//\//%2F}" --jq '.status')"
-          if [[ "$status" != ahead && "$status" != identical ]]; then
-            echo 'The stable release tag must point to a commit on the default branch.' >&2
-            exit 1
-          fi
-          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
-            --pattern nms-camera-enhancements-vehicles.zip \
-            --pattern nms-camera-enhancements-third-person.zip \
-            --pattern SHA256SUMS.txt
-          python3 - <<'PY'
-          import hashlib
-          from pathlib import Path
-          import zipfile
-
-          variants = ("vehicles", "third-person")
-          names = {f"nms-camera-enhancements-{variant}.zip" for variant in variants}
-          lines = Path("SHA256SUMS.txt").read_text(encoding="ascii").splitlines()
-          hashes = dict(line.split("  ", 1)[::-1] for line in lines)
-          if len(lines) != len(names) or hashes.keys() != names:
-              raise SystemExit("Checksum file must list both expected ZIPs exactly once")
-          for variant in variants:
-              name = f"nms-camera-enhancements-{variant}.zip"
-              if hashlib.sha256(Path(name).read_bytes()).hexdigest() != hashes[name]:
-                  raise SystemExit(f"SHA-256 mismatch: {name}")
-              member = f"NMSCameraEnhancements-{variant}/GCCAMERAGLOBALS.GLOBAL.MBIN"
-              with zipfile.ZipFile(name) as package:
-                  if package.namelist() != [member] or package.testzip() is not None:
-                      raise SystemExit(f"Unexpected archive content: {name}")
-          PY
-          printf 'version=%s\n' "$version" >> "$GITHUB_OUTPUT"
-
-  configuration:
-    needs: verify
-    runs-on: ubuntu-24.04
-    steps:
-      - name: Require both Nexus file IDs and the API secret
-        env:
-          VEHICLES_ID: ${{ vars.NEXUS_VEHICLES_FILE_ID }}
-          THIRD_PERSON_ID: ${{ vars.NEXUS_THIRD_PERSON_FILE_ID }}
-          NEXUS_API_KEY: ${{ secrets.NEXUSMODS_API_KEY }}
-        run: |
-          if [[ -z "$NEXUS_API_KEY" || ! "$VEHICLES_ID" =~ ^[1-9][0-9]*$ || ! "$THIRD_PERSON_ID" =~ ^[1-9][0-9]*$ || "$VEHICLES_ID" == "$THIRD_PERSON_ID" ]]; then
-            echo 'Configure NEXUSMODS_API_KEY and two distinct Nexus file ID variables.' >&2
-            exit 1
-          fi
-
-  upload:
-    needs: [verify, configuration]
-    runs-on: ubuntu-24.04
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - variant: vehicles
-            display_name: Camera Enhancements - Minotaur and Nautilon
-            file_id_variable: NEXUS_VEHICLES_FILE_ID
-            primary: false
-          - variant: third-person
-            display_name: Camera Enhancements - Third Person
-            file_id_variable: NEXUS_THIRD_PERSON_FILE_ID
-            primary: true
-    steps:
-      - name: Download verified release ZIP
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
-          ASSET: nms-camera-enhancements-${{ matrix.variant }}.zip
-        run: |
-          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern "$ASSET"
-          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern SHA256SUMS.txt
-          awk -v asset="$ASSET" '$2 == asset { print }' SHA256SUMS.txt | sha256sum --check --strict
-      - name: Upload to existing Nexus file
-        uses: Nexus-Mods/upload-action@98532f7670c27cbecc78fae03fa3e278147827e2 # v1.0.0-beta.11
-        with:
-          api_key: ${{ secrets.NEXUSMODS_API_KEY }}
-          file_id: ${{ vars[matrix.file_id_variable] }}
-          filename: nms-camera-enhancements-${{ matrix.variant }}.zip
-          version: ${{ needs.verify.outputs.version }}
-          display_name: ${{ matrix.display_name }}
-          category: main
-          allow_mod_manager_download: true
-          primary_mod_manager_download: ${{ matrix.primary }}
-          update_mod_version: ${{ matrix.primary }}
+  publish:
+    uses: Tareku99/.github/.github/workflows/nexus-publish.yml@834d5e004418607c8a3578f38b4ae3027d55ceef
+    with:
+      packages: >-
+        [
+          {
+            "asset": "nms-camera-enhancements-vehicles.zip",
+            "file_id": "${{ vars.NEXUS_VEHICLES_FILE_ID }}",
+            "display_name": "Camera Enhancements - Minotaur and Nautilon",
+            "primary": false,
+            "single_member": "NMSCameraEnhancements-vehicles/GCCAMERAGLOBALS.GLOBAL.MBIN"
+          },
+          {
+            "asset": "nms-camera-enhancements-third-person.zip",
+            "file_id": "${{ vars.NEXUS_THIRD_PERSON_FILE_ID }}",
+            "display_name": "Camera Enhancements - Third Person",
+            "primary": true,
+            "single_member": "NMSCameraEnhancements-third-person/GCCAMERAGLOBALS.GLOBAL.MBIN"
+          }
+        ]
+    secrets:
+      nexus_api_key: ${{ secrets.NEXUSMODS_API_KEY }}

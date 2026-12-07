@@ -60,6 +60,8 @@ Add `-BuildOnly` to build and check the packages without creating a release. Use
 The stable tag must point to a commit on `main`. Prereleases stay on GitHub. If a Nexus upload fails temporarily, use **Re-run failed jobs** on the automatic GitHub Actions run.
 
 
+The publish workflow calls the [shared Nexus publisher](https://github.com/Tareku99/.github/blob/main/docs/shared-actions.md#shared-nexus-mods-publishing) for ZIP verification and uploads.
+
 Configure these once in **Settings → Secrets and variables → Actions**:
 
 - Secret `NEXUSMODS_API_KEY` with a Nexus key for the mod owner.
