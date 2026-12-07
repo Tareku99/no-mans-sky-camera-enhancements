@@ -13,6 +13,11 @@ on:
         description: Upload a stable GitHub release to Nexus
         type: boolean
         default: false
+      upload_variant:
+        description: Which Nexus file to upload
+        type: choice
+        options: [both, vehicles, third-person]
+        default: both
 
 permissions:
   contents: read
@@ -97,11 +102,12 @@ jobs:
             file_id_variable: NEXUS_VEHICLES_FILE_ID
             primary: false
           - variant: third-person
-            display_name: Camera Enhancements - Minotaur, Nautilon and Third Person
+            display_name: Camera Enhancements - Minotaur and Nautilon with Third Person
             file_id_variable: NEXUS_THIRD_PERSON_FILE_ID
             primary: true
     steps:
       - name: Download verified release ZIP
+        if: github.event_name == 'release' || inputs.upload_variant == 'both' || inputs.upload_variant == matrix.variant
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ needs.verify.outputs.tag }}
@@ -111,6 +117,7 @@ jobs:
           gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern SHA256SUMS.txt
           awk -v asset="$ASSET" '$2 == asset { print }' SHA256SUMS.txt | sha256sum --check --strict
       - name: Upload to existing Nexus file
+        if: github.event_name == 'release' || inputs.upload_variant == 'both' || inputs.upload_variant == matrix.variant
         uses: Nexus-Mods/upload-action@98532f7670c27cbecc78fae03fa3e278147827e2 # v1.0.0-beta.11
         with:
           api_key: ${{ secrets.NEXUSMODS_API_KEY }}
