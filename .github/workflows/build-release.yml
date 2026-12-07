@@ -1,9 +1,12 @@
-name: Build and release mod
+name: Camera Enhancements CI and Release
 
 on:
+  pull_request:
   workflow_dispatch:
   push:
     branches: [main]
+  release:
+    types: [published]
 
 permissions:
   contents: read
@@ -11,6 +14,7 @@ permissions:
 
 jobs:
   validate:
+    if: github.event_name != 'release'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -27,7 +31,7 @@ jobs:
   build:
     name: Wait for the private Windows build
     needs: validate
-    if: github.ref_type == 'branch'
+    if: github.ref_type == 'branch' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -53,3 +57,27 @@ jobs:
           done
           echo 'Private Windows builder did not respond within 19 minutes.' >&2
           exit 1
+
+  publish:
+    if: github.event_name == 'release' && !github.event.release.prerelease
+    uses: Tareku99/.github/.github/workflows/nexus-publish.yml@834d5e004418607c8a3578f38b4ae3027d55ceef
+    with:
+      packages: >-
+        [
+          {
+            "asset": "nms-camera-enhancements-vehicles.zip",
+            "file_id": "${{ vars.NEXUS_VEHICLES_FILE_ID }}",
+            "display_name": "Camera Enhancements - Minotaur and Nautilon",
+            "primary": false,
+            "single_member": "NMSCameraEnhancements-vehicles/GCCAMERAGLOBALS.GLOBAL.MBIN"
+          },
+          {
+            "asset": "nms-camera-enhancements-third-person.zip",
+            "file_id": "${{ vars.NEXUS_THIRD_PERSON_FILE_ID }}",
+            "display_name": "Camera Enhancements - Third Person",
+            "primary": true,
+            "single_member": "NMSCameraEnhancements-third-person/GCCAMERAGLOBALS.GLOBAL.MBIN"
+          }
+        ]
+    secrets:
+      nexus_api_key: ${{ secrets.NEXUSMODS_API_KEY }}
