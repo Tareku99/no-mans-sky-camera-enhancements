@@ -1,4 +1,4 @@
-# Camera Suite repository instructions
+# Camera Enhancements repository instructions
 
 - Maintain two variants: Minotaur and Nautilon cameras only, and those same vehicle changes plus the third person camera.
 - Keep AMUMSS, extracted game data, build outputs, build logs, and local paths out of Git. The `legacy-4.15` release preserves the original packages.

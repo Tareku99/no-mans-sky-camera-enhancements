@@ -1,8 +1,8 @@
 NMS_MOD_DEFINITION_CONTAINER = {
-    ["MOD_FILENAME"] = "Camera Enhancements (Minotaur+Naultion+ThirdView).pak",
+    ["MOD_FILENAME"] = "NMSCameraEnhancements-third-person.pak",
     ["MOD_AUTHOR"] = "Tareku",
     ["NMS_VERSION"] = "7.16",
-    ["MOD_DESCRIPTION"] = "This is a merged mod with Minotaur, Naultion and Third Person Camera settings changes",
+    ["MOD_DESCRIPTION"] = "This is a merged mod with Minotaur, Nautilon and Third Person Camera settings changes",
     ["MODIFICATIONS"] = {
         {
             ["MBIN_CHANGE_TABLE"] = {
