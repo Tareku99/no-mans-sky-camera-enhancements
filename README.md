@@ -34,8 +34,10 @@ The command reads the installed game, checks the original camera file's hash, ve
 | Action | Result |
 | --- | --- |
 | Open or update a pull request | GitHub checks the Lua source. |
-| Run **Build and release mod** on a pushed feature branch | Builds that commit and publishes a GitHub prerelease with a commit-specific beta tag. |
-| Run **Build and release mod** on main, or merge into main | Builds both packages. A new stable version publishes to GitHub and triggers Nexus. An already published version runs the build without publishing again. |
+| Run **Camera Enhancements CI and Release** on a pushed feature branch | Builds that commit and publishes a GitHub prerelease with a commit-specific beta tag. |
+| Run **Camera Enhancements CI and Release** on main, or merge into main | Builds both packages. A new stable version publishes to GitHub and triggers Nexus. An already published version runs the build without publishing again. |
+
+All runs are under [Camera Enhancements CI and Release](https://github.com/Tareku99/no-mans-sky-camera-enhancements/actions/workflows/build-release.yml). Publishing a stable release starts a separate run under that same workflow so a failed Nexus upload can be retried without rebuilding.
 
 The GitHub workflow uses the version in `VERSION`. Bump it in a PR to request the next stable release. The Windows build agent polls for the owner's validated workflow requests, builds the exact requested commit with local game data, and reports the result back to the GitHub run. The host must be awake with the agent running. Build errors are recorded in `.local/release-worker.log`.
 
