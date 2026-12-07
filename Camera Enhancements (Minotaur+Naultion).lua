@@ -2,8 +2,8 @@ NMS_MOD_DEFINITION_CONTAINER =
 {
 ["MOD_FILENAME"] 			= "Camera Enhancements (Minotaur+Naultion).pak", 
 ["MOD_AUTHOR"]				= "Tareku",
-["NMS_VERSION"]				= "4.15",
-["MOD_DESCRIPTION"]			= "This is a merged mod with Minotaur, Naultion and Third Person Camera settings changes",
+["NMS_VERSION"]				= "7.16",
+["MOD_DESCRIPTION"]			= "Minotaur and Nautilon camera adjustments",
 ["MODIFICATIONS"] 			= 
 	{
 		{

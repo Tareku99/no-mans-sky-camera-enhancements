@@ -1,24 +1,44 @@
 # No Man's Sky Camera Suite
 
-This repository preserves the original Camera Enhancements mod sources and release files for No Man's Sky.
+Camera Suite adjusts the Minotaur and Nautilon cameras, with an optional preset for the on-foot third-person camera.
 
 ## Maintenance
 
 Development is now aided by AI. Because my time is limited, the mod won't be updated for every No Man's Sky release.
 
-## Variants
+## Install
 
-- **Minotaur + Nautilon** — camera adjustments for the Minotaur and Nautilon.
-- **Minotaur + Nautilon + Third Person** — the same vehicle adjustments plus the custom on-foot third-person camera settings.
+Choose **one** ZIP from [GitHub Releases](https://github.com/Tareku99/no-mans-sky-camera-suite/releases).
 
-The Lua scripts currently declare `NMS_VERSION = "4.15"`. They are preserved as a historical baseline; compatibility with current game versions has not yet been verified.
+- **Vehicles** adjusts the Minotaur and Nautilon.
+- **Third person** includes the vehicle changes and adjusts the on-foot camera.
 
-## Files
+Extract the ZIP into the game's `GAMEDATA/MODS/` directory. The resulting path should look like `GAMEDATA/MODS/NMSCameraSuite-vehicles/GCCAMERAGLOBALS.GLOBAL.MBIN`. Both variants replace the same camera data, so use one at a time and check for conflicts with other camera mods.
 
-- The Lua scripts are the editable AMUMSS sources.
-- The [legacy 4.15 release](https://github.com/Tareku99/no-mans-sky-camera-suite/releases/tag/legacy-4.15) contains both original `.pak` builds, `.7z` downloads, and Lua scripts.
-- `Mod_Pictures/` contains the original mod images.
+The modern build was verified against No Man's Sky **7.16** on Windows Steam (build **27085133**). Verification covered the generated camera data and ZIPs. In-game and Vortex installation tests are pending. The [legacy 4.15 release](https://github.com/Tareku99/no-mans-sky-camera-suite/releases/tag/legacy-4.15) preserves the original packages and Lua.
 
-## Building
+## Build from source
 
-The scripts use AMUMSS. Build with an AMUMSS and MBINCompiler version compatible with the target game version. The local `AMUMSS/` folder is excluded from Git because it contains the builder, cached game data, and generated output; it remains in this working directory.
+The two Lua scripts define the camera changes. To build on Windows, use Python 3.13, [HGPAKtool 1.1.3](https://github.com/monkeyman192/HGPAKtool/releases/tag/1.1.3), and [MBINCompiler v7.15.2-pre1](https://github.com/monkeyman192/MBINCompiler/releases/tag/v7.15.2-pre1) with its matching libMBIN. Install the Python dependency in a virtual environment.
+
+```powershell
+py -3.13 -m venv .local/venv
+.local/venv/Scripts/python.exe -m pip install --only-binary=:all: -r scripts/requirements.txt
+.local/venv/Scripts/python.exe scripts/build.py --game 'D:\path\to\No Man''s Sky' --extractor .local/hgpaktool.exe --compiler .local/MBINCompiler.exe --output dist
+```
+
+The command reads the installed game, checks the original camera file's hash, verifies that the compiler preserves its data, and checks each rebuilt field. It writes both ZIPs and `SHA256SUMS.txt` to `dist/`. Game files and build tools stay local.
+
+## Publish
+
+1. Build from the release commit and smoke test each variant separately.
+2. Create a draft GitHub release with a stable `vX.Y.Z` tag and attach both ZIPs and `SHA256SUMS.txt`.
+3. Publish the release. GitHub Actions verifies the asset checksums and layout, then uploads both ZIPs to the existing Nexus mod files. GitHub prereleases and legacy tags are excluded. The workflow's manual run option verifies a published release without uploading it.
+
+Configure these once in **Settings → Secrets and variables → Actions**:
+
+- Secret `NEXUSMODS_API_KEY` with a Nexus key for the mod owner.
+- Variable `NEXUS_VEHICLES_FILE_ID` for the vehicle-only file.
+- Variable `NEXUS_THIRD_PERSON_FILE_ID` for the combined variant.
+
+Use the existing file IDs from the [mod's Files page](https://www.nexusmods.com/nomanssky/mods/2328?tab=files). The two file IDs are different from the page ID.
