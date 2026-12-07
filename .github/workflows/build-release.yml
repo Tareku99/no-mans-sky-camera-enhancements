@@ -1,0 +1,55 @@
+name: Build and release mod
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  statuses: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Check Lua syntax and release version
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes lua5.4
+          git ls-files -z -- '*.lua' | xargs -0 --no-run-if-empty -n 1 luac5.4 -p
+          test -n "$(git ls-files -- '*.lua')"
+          grep -Ex '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$' VERSION
+
+  build:
+    name: Wait for the private Windows build
+    needs: validate
+    if: github.ref_type == 'branch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Wait for the build result
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          context="camera-release/$GITHUB_RUN_ID/$GITHUB_RUN_ATTEMPT"
+          for _ in {1..76}; do
+            result="$(gh api --paginate "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/statuses?per_page=100" \
+              --jq ".[] | select(.context == \"$context\")" | jq -cs '.[0] // {}')"
+            state="$(jq -r '.state // empty' <<< "$result")"
+            case "$state" in
+              success)
+                jq -r '"Build succeeded. " + (.description // "") + " " + (.target_url // "")' <<< "$result"
+                exit 0 ;;
+              error|failure)
+                jq -r '"Build failed. " + (.description // "") + " " + (.target_url // "")' <<< "$result" >&2
+                exit 1 ;;
+            esac
+            sleep 15
+          done
+          echo 'Private Windows builder did not respond within 19 minutes.' >&2
+          exit 1

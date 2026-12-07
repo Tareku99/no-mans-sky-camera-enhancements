@@ -34,8 +34,12 @@ The command reads the installed game, checks the original camera file's hash, ve
 | Action | Result |
 | --- | --- |
 | Open or update a pull request | GitHub checks the Lua source. |
-| Run the release command with a pushed feature branch | Builds that exact commit and publishes a GitHub prerelease with a commit-specific beta tag. |
-| Run the release command with main | Builds that exact commit, publishes a stable GitHub release, and triggers automatic Nexus uploads after GitHub verifies both ZIPs. |
+| Run **Build and release mod** on a pushed feature branch | Builds that commit and publishes a GitHub prerelease with a commit-specific beta tag. |
+| Run **Build and release mod** on main, or merge into main | Builds both packages. A new stable version publishes to GitHub and triggers Nexus. An already published version runs the build without publishing again. |
+
+The GitHub workflow uses the version in `VERSION`. Bump it in a PR to request the next stable release. The Windows build agent polls for the owner's validated workflow requests, builds the exact requested commit with local game data, and reports the result back to the GitHub run. The host must be awake with the agent running. Build errors are recorded in `.local/release-worker.log`.
+
+## Local release command
 
 Run these commands on Windows with the supported game installed, the Python environment from the build section, and an authenticated GitHub CLI. The release script fetches the selected branch and builds its committed source in a temporary folder. The packages stay under `.local/release-builds/` for testing or reuse.
 
