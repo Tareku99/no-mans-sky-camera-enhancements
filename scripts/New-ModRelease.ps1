@@ -73,7 +73,7 @@ try {
     $arguments = @('release', 'create', $tag) + $files + @('--repo', $repo.nameWithOwner,
         '--target', $commit, '--title', "Camera Enhancements $tag", '--notes', $notes)
     if ($beta) { $arguments += @('--prerelease', '--latest=false') }
-    else { $arguments += '--draft' }
+    else { $arguments += '--latest' }
     Invoke-Checked gh $arguments
 } finally {
     Pop-Location
