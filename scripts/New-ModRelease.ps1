@@ -2,6 +2,7 @@
 param(
     [Parameter(Mandatory)][ValidatePattern('^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$')][string]$Version,
     [Parameter(Mandatory)][string]$Branch,
+    [ValidatePattern('^[a-f0-9]{40}$')][string]$Commit,
     [Parameter(Mandatory)][string]$Game,
     [Parameter(Mandatory)][string]$Extractor,
     [Parameter(Mandatory)][string]$Compiler,
@@ -28,7 +29,12 @@ try {
     $defaultBranch = $repo.defaultBranchRef.name
     Invoke-Checked git @('check-ref-format', "refs/heads/$Branch")
     Invoke-Checked git @('fetch', '--no-tags', 'origin', "refs/heads/$Branch")
-    $commit = Invoke-Checked git @('rev-parse', '--verify', 'FETCH_HEAD^{commit}')
+    $branchHead = Invoke-Checked git @('rev-parse', '--verify', 'FETCH_HEAD^{commit}')
+    if ($Commit) {
+        Invoke-Checked git @('merge-base', '--is-ancestor', $Commit, $branchHead)
+    } else {
+        $Commit = $branchHead
+    }
     $beta = $Branch -cne $defaultBranch
     $tag = "v$Version"
     if ($beta) { $tag += "-beta.$($commit.Substring(0, 12))" }
