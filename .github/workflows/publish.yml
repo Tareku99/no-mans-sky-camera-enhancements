@@ -102,7 +102,7 @@ jobs:
             file_id_variable: NEXUS_VEHICLES_FILE_ID
             primary: false
           - variant: third-person
-            display_name: Camera Enhancements - Minotaur and Nautilon with Third Person
+            display_name: Camera Enhancements - Third Person
             file_id_variable: NEXUS_THIRD_PERSON_FILE_ID
             primary: true
     steps:
